@@ -1,75 +1,53 @@
 # Skills Mirage: Comprehensive Project Wiki
 
-This wiki contains the deep-dive technical details and setup guides for the Skills Mirage system.
+This wiki explains the "What" and "Why" behind the Skills Mirage system for HACKaMINeD 2026.
 
 ---
 
-## 1. How to Add Your Gemini API Key (Step-by-Step)
+## 🏗 What we built and WHY we built it
 
-To enable the advanced context-aware chatbot and full Hindi support, you need to provide a Google Gemini API Key.
+### 1. Dual-Layer Integrated Architecture
+*   **What**: We built a Layer 1 (Job Market Dashboard) that feeds data into a Layer 2 (Worker Intelligence Engine) in real-time.
+*   **Why**: Most job portals are static. By building an integrated system, a sudden market shift (like a 20% drop in BPO hiring) immediately updates the worker’s risk score. This demonstrates a "living system" that reacts to economic signals.
 
-### Step 1: Get Your API Key
-1.  Go to the [Google AI Studio (Gemini API)](https://aistudio.google.com/).
-2.  Sign in with your Google account.
-3.  Click on **"Get API Key"** on the left sidebar.
-4.  Click **"Create API Key in new project"** and copy the resulting string (e.g., `AIzaSy...`).
+### 2. Live Scraper Simulation Engine
+*   **What**: A background loop (`backend/scraper.py`) that backfills 1,000+ records and then injects new jobs every 10 seconds.
+*   **Why**: Real scraping from LinkedIn/Naukri is slow and prone to CAPTCHAs during a live demo. Our simulation ensures the judges see a "live-updating" dashboard and reactive scores without technical hiccups, while maintaining high-fidelity market signals.
 
-### Step 2: Configure the Environment
-1.  In the root directory of this project, create a new file named `.env`.
-2.  Add the following line to the file, replacing `YOUR_KEY` with the key you just copied:
-    ```env
-    GEMINI_API_KEY=YOUR_KEY
-    ```
-3.  Save the file. The backend will automatically detect this key on the next restart.
+### 3. Hybrid NLP Pipeline (Heuristics + LLM)
+*   **What**: We used a rule-based engine for high-speed skill extraction from worker write-ups and Google Gemini 1.5 Flash for complex chatbot reasoning.
+*   **Why**: Local LLMs or heavy NLP libraries (like Spacy) can be slow and hard to install across different machines. Our hybrid approach ensures the "core" logic works instantly on any laptop, while the "intelligent" logic (the chatbot) provides top-tier reasoning via the Cloud.
 
----
-
-## 2. Risk Scoring Methodology
-
-The **AI Risk Score (0–100)** is not a static number. It is calculated dynamically using three primary signals:
-
-### A. Layer 1 Market Signals (Base)
-*   **Hiring Volume Decline**: Roles showing a >20% decline in postings over 30 days are flagged.
-*   **AI Tool Mentions**: We track the increase of tools like "ChatGPT", "Midjourney", or "Copilot" in Job Descriptions for that role.
-*   **Role Replacement Ratio**: High-volume, low-complexity roles (like Data Entry or BPO Voice) are assigned a higher base vulnerability multiplier.
-
-### B. Worker-Specific Personalization (Adjustment)
-*   **Extracted Skills**: If the worker’s write-up shows they already use modern tools (e.g., Python, SQL, ChatGPT), their risk score is lowered by 5-15 points.
-*   **Experience Weight**: Very junior (<2 years) or very senior (>15 years) roles in at-risk sectors are given a slight risk premium due to training needs or higher cost-to-company.
-
-### C. The Formula (Simplified)
-`Personal Score = [Base Job Vulnerability] + (Exp Adjustment) - (Skill/Tool Bonus)`
+### 4. Bilingual "Context-Aware" Chatbot
+*   **What**: A chatbot that doesn't just "chat"—it queries the live database for real numbers (e.g., "How many BPO jobs in Indore?").
+*   **Why**: Most chatbots hallucinate. Ours uses a "Retrieval Augmented Generation" (RAG) style logic, where the database results and the worker’s specific risk score are fed into the prompt, ensuring the chatbot gives data-backed career advice.
 
 ---
 
-## 3. Reskilling Path Generator
+## 📊 Methodology: The AI Risk Score Logic
 
-Our system generates a week-by-week plan that is:
-1.  **Time-bound**: Usually 8–12 weeks.
-2.  **Verified**: Every target role is checked against live Layer 1 data to ensure that role is actually hiring in the worker's city.
-3.  **Cost-free**: Primarily uses NPTEL (IIT-run), SWAYAM, and PMKVY resources.
-
-### Example Path Logic
-If a BPO Voice worker in Pune is at high risk, the system:
-1.  Identifies "AI Content Reviewer" or "Data Analyst" as a safer, hiring-rich role in Pune.
-2.  Queries the course database for "Data Basics" and "AI Fundamentals".
-3.  Constructs a 10-week schedule starting from the basics.
+The score is computed using the following weights:
+1.  **Market Factor (60%)**: Based on hiring volume trends and AI tool mentions for that specific job in that specific city.
+2.  **Worker Factor (40%)**: Calculated by extracting "protective skills" from the worker's write-up. If a worker knows "ChatGPT" or "Python", their risk score is automatically lowered, regardless of their job title.
 
 ---
 
-## 4. Chatbot Question Types
+## 🎓 Reskilling Path Logic
 
-The chatbot is specifically designed to handle these 5 types:
-1.  **Risk Explanation**: "Why is my risk score high?" (Uses market hiring trends).
-2.  **Job Search**: "What jobs are safer for someone like me?" (Queries low-vulnerability index).
-3.  **Time Constraints**: "Show me paths under 3 months." (Filters courses by duration).
-4.  **Live Stats**: "How many BPO jobs in Indore?" (Direct SQL query of live scraped data).
-5.  **Multilingual Support**: "मुझे क्या करना चाहिए?" (Native Hindi context-awareness).
+Unlike generic "Take a Python course" advice, our paths are:
+*   **City-Specific**: If a user is in Pune, it checks if the target role is actually hiring in Pune.
+*   **Time-Bound**: Courses are filtered from NPTEL/SWAYAM to fit an 8–12 week "intensive upskilling" window.
+*   **Targeted**: It suggests a specific "Target Role" (e.g., AI Content Reviewer) that has a low AI-vulnerability score in the current market.
 
 ---
 
-## 5. Troubleshooting
+## 🛠 Stability & Portability (Python 3.12 Switch)
 
-*   **Scraper not starting**: Check if the database `skills_mirage.db` is being created.
-*   **FastAPI Error**: Ensure no other service is running on Port 8000.
-*   **Chatbot fallback**: If you don't have an API key, the chatbot will use a rule-based engine to provide answers. It is still functional for the demo!
+We specifically optimized this project for **Python 3.12**.
+*   **Why**: Python 3.14 (the latest experimental version) has breaking changes in its C-API that cause libraries like `protobuf` and `streamlit` to crash. By locking the project to 3.12, we ensure it runs perfectly on any judge's machine during the final demo.
+
+---
+
+## 📈 Future Scalability
+*   **Employer View**: Future updates can allow companies to see the "supply gap"—where the talent pipeline is missing specific rising skills in a city.
+*   **Early Warning**: Adding a notification system to alert workers *before* hiring declines reach a critical threshold.
